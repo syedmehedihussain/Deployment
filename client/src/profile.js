@@ -30,6 +30,6 @@ export const profile = {
     { name: "PostgreSQL & Supabase", level: 80 },
     { name: "AI / Gemini / pgvector", level: 85 },
     { name: "Linux & Docker", level: 80 },
-    { name: "Vercel & Render", level: 85 },
+    { name: "Vercel & Supabase", level: 85 },
   ],
 };

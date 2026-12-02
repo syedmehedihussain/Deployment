@@ -6,7 +6,7 @@ import { createStore } from "./store.js";
 import { cleanProject } from "./validate.js";
 import { adminEnabled, checkPassword, makeToken, requireAdmin, loginAllowed, recordLogin } from "./auth.js";
 
-const PORT = process.env.PORT || 4000; // Render injects PORT automatically
+const PORT = process.env.PORT || 4000;
 const allowed = (process.env.ALLOWED_ORIGINS || "http://localhost:5173")
   .split(",")
   .map((s) => s.trim().replace(/\/$/, ""))
@@ -20,7 +20,7 @@ const store = createStore(supabase);
 const source = store.source;
 
 const app = express();
-app.set("trust proxy", 1); // Render sits behind a proxy; needed for the real client IP
+app.set("trust proxy", 1); // Vercel sits behind a proxy; needed for the real client IP
 app.use(cors({ origin: allowed }));
 app.use(express.json({ limit: "20kb" }));
 
@@ -105,7 +105,13 @@ admin.delete("/messages/:id", wrap(async (req, res) => {
 
 app.use("/api/admin", admin);
 
-app.listen(PORT, () => {
-  console.log(`API listening on port ${PORT} | data source: ${source} | admin: ${adminEnabled ? "on" : "off"}`);
-  console.log(`Allowed origins: ${allowed.join(", ")}`);
-});
+// On Vercel the app is exported and run as a serverless function (no listen).
+// Locally (npm run dev / npm start) we listen on a port as usual.
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`API listening on port ${PORT} | data source: ${source} | admin: ${adminEnabled ? "on" : "off"}`);
+    console.log(`Allowed origins: ${allowed.join(", ")}`);
+  });
+}
+
+export default app;

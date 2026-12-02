@@ -3,7 +3,7 @@
 A Netflix-style portfolio built to teach **deployment**. You start with a frontend on your laptop and end with a real, public, three-tier app:
 
 ```
- Browser ──▶ Vercel (React frontend) ──▶ Render (Express API) ──▶ Supabase (Postgres)
+ Browser ──▶ Vercel (React frontend) ──▶ Vercel (Express API) ──▶ Supabase (Postgres)
 ```
 
 | Stage | What we do | Where it runs |
@@ -11,13 +11,13 @@ A Netflix-style portfolio built to teach **deployment**. You start with a fronte
 | 1 | Run the **frontend** only | `localhost:5173` |
 | 2 | Add the **backend** (Express API) | `localhost:4000` |
 | 3 | Add the **database** (Supabase) | Supabase cloud |
-| 4 | **Deploy** everything | Vercel + Render + Supabase |
+| 4 | **Deploy** everything | Vercel + Supabase |
 
 The site opens with a "Who's watching?" profile picker (Recruiter / Developer / Student) that reorders the page, then a rotating billboard, a Top 10 row, real screenshots of the live projects, skills as "Continue learning" and experience as "Episodes". Add `?as=developer` to the URL to skip the picker.
 
 The app has a footer badge that tells you which stage you're in (🟡 frontend, 🔵 backend file, 🟢 Supabase). It's a great "it worked!" moment during the demo.
 
-> Free tiers are enough for everything here. No credit card needed for Vercel, Render (free web service) or Supabase (free project).
+> Free tiers are enough for everything here. No credit card needed for Vercel (Hobby plan) or Supabase (free project).
 
 ---
 
@@ -34,7 +34,7 @@ Deployment/
 │   ├── public/img/              ← screenshots + avatar
 │   │   ├── App.jsx, styles.css
 │   └── .env.example
-├── server/                  # Node + Express API      → deploys to Render
+├── server/                  # Node + Express API      → deploys to Vercel (2nd project)
 │   ├── index.js                 ← routes (public + admin)
 │   ├── auth.js, store.js, validate.js
 │   ├── data.js                  ← Stage 2 data
@@ -50,7 +50,7 @@ Deployment/
 
 - [Node.js](https://nodejs.org) 18 or newer (`node -v`)
 - [Git](https://git-scm.com) and a free [GitHub](https://github.com) account
-- Free accounts on [Vercel](https://vercel.com), [Render](https://render.com) and [Supabase](https://supabase.com). Sign up with **"Continue with GitHub"**, it makes deploys one click.
+- Free accounts on [Vercel](https://vercel.com) and [Supabase](https://supabase.com). Sign up with **"Continue with GitHub"**, it makes deploys one click.
 
 ---
 
@@ -112,7 +112,7 @@ Restart `npm run dev` in `client/` (Vite reads `.env` only at startup) and refre
 - **Project URL** → `SUPABASE_URL`
 - **`service_role` secret key** → `SUPABASE_SERVICE_ROLE_KEY`
 
-> ⚠️ The `service_role` key bypasses all security rules. It lives **only** on the server (`.env` locally, Render env vars in production). **Never** put it in the frontend and **never** commit it to GitHub.
+> ⚠️ The `service_role` key bypasses all security rules. It lives **only** on the server (`.env` locally, Vercel env vars in production). **Never** put it in the frontend and **never** commit it to GitHub.
 
 ### 3.4 Connect the backend
 Edit `server/.env`:
@@ -166,18 +166,17 @@ git push -u origin main
 
 Check on GitHub that **`.env` files are NOT there** (only `.env.example`). `.gitignore` already handles this.
 
-### 4.2 Deploy the backend on Render
-1. <https://dashboard.render.com> → **New +** → **Web Service** → connect your GitHub repo.
+### 4.2 Deploy the backend on Vercel
+The Express app is exported from `server/index.js`, so Vercel runs it as a serverless function. No config file needed.
+
+1. <https://vercel.com/new> → import the same GitHub repo (as a **second** project).
 2. Fill in:
 
    | Setting | Value |
    |---|---|
-   | Name | `portfolioflix-api` |
+   | Project Name | `portfolioflix-api` |
    | Root Directory | `server` |
-   | Runtime | Node |
-   | Build Command | `npm install` |
-   | Start Command | `npm start` |
-   | Instance Type | Free |
+   | Framework Preset | Express (auto-detected) / Other |
 
 3. Under **Environment Variables** add:
 
@@ -185,13 +184,13 @@ Check on GitHub that **`.env` files are NOT there** (only `.env.example`). `.git
    |---|---|
    | `SUPABASE_URL` | your project URL |
    | `SUPABASE_SERVICE_ROLE_KEY` | your service_role key |
-   | `ALLOWED_ORIGINS` | `http://localhost:5173` *(we'll add the Vercel URL in step 4.4)* |
+   | `ALLOWED_ORIGINS` | `http://localhost:5173` *(we'll add the frontend URL in step 4.4)* |
    | `ADMIN_PASSWORD` | a long, unique password for `/admin` (see the Admin panel section) |
 
-4. **Create Web Service.** After a few minutes you get a URL like `https://portfolioflix-api.onrender.com`.
-5. Test it: open `https://portfolioflix-api.onrender.com/api/health`. You should see `{"ok":true,"source":"supabase"}`. ✅
+4. **Deploy.** You get a URL like `https://portfolioflix-api.vercel.app`.
+5. Test it: open `https://portfolioflix-api.vercel.app/api/health`. You should see `{"ok":true,"source":"supabase",...}`. ✅
 
-> ⏱️ **Free tier note:** Render free services sleep after ~15 minutes without traffic, and the first request afterwards takes 30–60 seconds to wake it. **Before a demo, open `/api/health` a minute early.** The frontend falls back to bundled data in the meantime so it never looks broken.
+> ℹ️ Serverless note: there is no always-on server, so the login rate limit is per function instance (best effort). Data lives in Supabase, so nothing is lost between requests.
 
 ### 4.3 Deploy the frontend on Vercel
 1. <https://vercel.com/new> → import the same GitHub repo.
@@ -208,7 +207,7 @@ Check on GitHub that **`.env` files are NOT there** (only `.env.example`). `.git
 
    | Key | Value |
    |---|---|
-   | `VITE_API_URL` | `https://portfolioflix-api.onrender.com` *(your Render URL, no trailing slash)* |
+   | `VITE_API_URL` | `https://portfolioflix-api.vercel.app` *(your API project's URL, no trailing slash)* |
 
 4. **Deploy.** You get `https://portfolioflix-xxxx.vercel.app`. 🎉
 
@@ -217,12 +216,12 @@ Check on GitHub that **`.env` files are NOT there** (only `.env.example`). `.git
 ### 4.4 Connect the two (CORS)
 The backend currently only trusts `localhost`. Tell it about your live frontend:
 
-1. Render → your service → **Environment** → edit `ALLOWED_ORIGINS`:
+1. Vercel → API project → **Settings → Environment Variables** → edit `ALLOWED_ORIGINS`:
    ```
    http://localhost:5173,https://portfolioflix-xxxx.vercel.app
    ```
    (no trailing slash, comma-separated, no spaces needed)
-2. Save. Render redeploys automatically.
+2. Save, then **Redeploy** the API project (env changes apply to new deployments only).
 
 ### 4.5 Test the live site
 - [ ] Open your Vercel URL. Projects load, footer badge is 🟢 *Supabase*.
@@ -230,7 +229,7 @@ The backend currently only trusts `localhost`. Tell it about your live frontend:
 - [ ] Send a message through the contact form → it appears in Supabase `messages`.
 - [ ] Open it on your phone. 📱
 
-**You are live!** From now on, every `git push` to `main` **automatically redeploys** both Vercel and Render. That's CI/CD, and you didn't write a single config file.
+**You are live!** From now on, every `git push` to `main` **automatically redeploys** both Vercel projects. That's CI/CD, and you didn't write a single config file.
 
 ---
 
@@ -240,7 +239,7 @@ The backend currently only trusts `localhost`. Tell it about your live frontend:
 # change something...
 git add .
 git commit -m "Update projects"
-git push          # Vercel + Render rebuild automatically
+git push          # both Vercel projects rebuild automatically
 ```
 
 Want a custom domain? Vercel → Project → **Settings → Domains** → add yours and follow the DNS instructions.
@@ -251,19 +250,19 @@ Want a custom domain? Vercel → Project → **Settings → Domains** → add yo
 
 | Symptom | Cause / Fix |
 |---|---|
-| Footer badge stays 🟡 on the live site | Frontend can't reach the API. Check `VITE_API_URL` in Vercel (no trailing slash), then **Redeploy**. Make sure the Render service is awake. |
-| Browser console: `blocked by CORS policy` | Your Vercel URL is missing from `ALLOWED_ORIGINS` on Render. It must match exactly (`https://`, no trailing slash). |
-| First load takes ~1 minute | Render free instance was asleep. Wait, or hit `/api/health` first. |
-| Badge is 🔵 not 🟢 in production | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` missing or mistyped on Render. Check the Render logs. |
+| Footer badge stays 🟡 on the live site | Frontend can't reach the API. Check `VITE_API_URL` in Vercel (no trailing slash), then **Redeploy**. Open `/api/health` on the API URL to confirm it responds. |
+| Browser console: `blocked by CORS policy` | Your Vercel URL is missing from `ALLOWED_ORIGINS` on the API project. It must match exactly (`https://`, no trailing slash). |
+| First request is a bit slow | Vercel serverless cold start (a second or two). Retry. |
+| Badge is 🔵 not 🟢 in production | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` missing or mistyped on the Vercel API project. Check its Logs. |
 | `Database error` / empty projects | You didn't run `schema.sql`, or the table is empty. Re-run it in the SQL Editor. |
 | Changed `.env` but nothing happens locally | Restart the dev server. Env vars are read at startup. |
-| Vercel build fails: "no package.json" | **Root Directory** must be `client` (and `server` on Render). |
+| Vercel build fails: "no package.json" | **Root Directory** must be `client` for the frontend and `server` for the API. |
 | Vercel 404 on `/admin` | `client/vercel.json` must be deployed (it rewrites every path to `index.html`). Check Root Directory is `client`. |
 | Admin says "Admin is disabled" | `ADMIN_PASSWORD` isn't set on the server. Add it and restart / redeploy. |
 | Admin changes disappear | You are in memory mode (no Supabase keys). Connect Supabase for permanent changes. |
 | `git push` rejected | Remote repo isn't empty. Create it without README/license, or `git pull --rebase origin main` first. |
 
-Read the logs: **Render → Logs**, **Vercel → Deployments → (click one) → Logs**, **Supabase → Logs**. Reading logs is the #1 deployment skill.
+Read the logs: **Vercel → Deployments → (click one) → Logs**, **Supabase → Logs**. Reading logs is the #1 deployment skill.
 
 ---
 
@@ -284,7 +283,7 @@ Read the logs: **Render → Logs**, **Vercel → Deployments → (click one) →
 2. **Stage 1 (10 min):** `npm run dev`, edit `profile.js`, watch it hot-reload. Explain dev vs. build.
 3. **Stage 2 (15 min):** start the API, show raw JSON, connect the frontend, badge turns blue. Demo a CORS error on purpose.
 4. **Stage 3 (15 min):** create the Supabase project, run the SQL, paste keys, badge turns green. Submit the contact form, show the row.
-5. **Stage 4 (25 min):** GitHub → Render → Vercel → CORS fix. Students deploy **their own** copy while you walk around.
+5. **Stage 4 (25 min):** GitHub → Vercel API → Vercel frontend → CORS fix. Students deploy **their own** copy while you walk around.
 6. **Wrap (5 min):** push one tiny change and watch it auto-deploy.
 
 **Student challenge:** replace the projects with your own, change the accent colour (`--red` in `styles.css`), deploy, and share your URL in the class chat.
@@ -293,4 +292,4 @@ Read the logs: **Render → Logs**, **Vercel → Deployments → (click one) →
 
 ## 🛠️ Tech used
 
-React 18 · Vite · Express · Supabase (Postgres) · Vercel · Render
+React 18 · Vite · Express · Supabase (Postgres) · Vercel
